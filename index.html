@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Axewomen Off-Season Challenge — Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --garnet:#7A1B2E;
+    --garnet-deep:#3D0E18;
+    --garnet-soft:#9C3A4F;
+    --blue:#1C3F6E;
+    --blue-bright:#3D6FB4;
+    --paper:#F6F3EE;
+    --paper-dim:#EBE5DC;
+    --ink:#1C1410;
+    --muted:#8A8178;
+    --line:rgba(28,20,16,0.12);
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.01em;}
+
+  /* ---------- Header ---------- */
+  .hero{
+    background:linear-gradient(160deg,var(--garnet) 0%, var(--garnet-deep) 100%);
+    color:#fff;
+    padding:36px 20px 28px;
+    position:relative;
+    overflow:hidden;
+    border-bottom:5px solid var(--blue);
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    right:-60px; top:-60px;
+    width:260px; height:260px;
+    border:32px solid rgba(255,255,255,0.06);
+    border-radius:50%;
+  }
+  .hero-inner{max-width:880px; margin:0 auto; position:relative;}
+  .eyebrow{
+    font-family:'Oswald',sans-serif;
+    font-size:13px; font-weight:500;
+    letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--blue-bright);
+    margin:0 0 6px;
+  }
+  h1.display{
+    font-size:clamp(28px,5vw,42px);
+    font-weight:700;
+    margin:0 0 4px;
+    line-height:1.05;
+  }
+  .hero-sub{
+    font-size:15px; color:rgba(255,255,255,0.78);
+    margin:0 0 22px; font-weight:400;
+  }
+  .stat-strip{
+    display:flex; flex-wrap:wrap; gap:10px;
+  }
+  .stat-chip{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.16);
+    border-radius:6px;
+    padding:9px 14px;
+    font-size:13px;
+    display:flex; align-items:baseline; gap:6px;
+  }
+  .stat-chip b.display{font-size:16px; font-weight:600; letter-spacing:0.02em;}
+  .stat-chip span{color:rgba(255,255,255,0.65); font-size:12px;}
+
+  .sync-row{
+    max-width:880px; margin:18px auto 0;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; flex-wrap:wrap;
+  }
+  #sync-status{font-size:12.5px; color:rgba(255,255,255,0.7);}
+  #sync-status .dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:#6BCB77; margin-right:6px; vertical-align:1px;
+  }
+  #sync-status.error .dot{background:#E2725B;}
+  #sync-status.loading .dot{background:#E8C547; animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:0.3;}}
+
+  button.refresh{
+    font-family:'Oswald',sans-serif;
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.3);
+    color:#fff;
+    font-size:12.5px; letter-spacing:0.06em; text-transform:uppercase;
+    padding:8px 14px; border-radius:5px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:7px;
+    transition:background 0.15s ease;
+  }
+  button.refresh:hover{background:rgba(255,255,255,0.18);}
+  button.refresh:focus-visible, .toggle:focus-visible, .accordion-head:focus-visible{
+    outline:2px solid var(--blue-bright); outline-offset:2px;
+  }
+  button.refresh svg{width:13px; height:13px;}
+  button.refresh.spinning svg{animation:spin 0.7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Main ---------- */
+  main{max-width:880px; margin:0 auto; padding:26px 20px 60px;}
+
+  #board-state{padding:40px 0; text-align:center; color:var(--muted); font-size:14.5px;}
+  #board-state.err{color:var(--garnet);}
+  #board-state a{color:var(--blue); font-weight:600;}
+
+  .row-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    margin-bottom:10px;
+    overflow:hidden;
+    transition:box-shadow 0.15s ease;
+  }
+  .row-card:hover{box-shadow:0 2px 14px rgba(28,20,16,0.06);}
+  .row-card.rank-1{border-color:var(--garnet); box-shadow:0 2px 16px rgba(122,27,46,0.14);}
+
+  .row-main{
+    display:flex; align-items:center; gap:14px;
+    padding:13px 16px;
+    cursor:pointer;
+  }
+  .rank-badge{
+    font-family:'Oswald',sans-serif;
+    font-weight:600;
+    width:38px; height:38px; min-width:38px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px;
+    background:var(--paper-dim); color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .rank-1 .rank-badge{background:var(--garnet); color:#fff; border-color:var(--garnet);}
+  .rank-2 .rank-badge, .rank-3 .rank-badge{background:var(--blue); color:#fff; border-color:var(--blue);}
+
+  .row-body{flex:1; min-width:0;}
+  .row-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px;}
+  .athlete-name{font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .points-val{font-family:'Oswald',sans-serif; font-weight:600; font-size:16px; color:var(--garnet); white-space:nowrap;}
+  .points-val span{font-size:11px; color:var(--muted); font-weight:400; text-transform:uppercase; margin-left:3px; font-family:'Inter',sans-serif;}
+
+  .lane{height:6px; border-radius:4px; background:var(--paper-dim); overflow:hidden;}
+  .lane-fill{height:100%; border-radius:4px; background:linear-gradient(90deg,var(--blue-bright),var(--blue)); min-width:3px;}
+  .rank-1 .lane-fill{background:linear-gradient(90deg,var(--garnet-soft),var(--garnet));}
+
+  .toggle{
+    background:none; border:none; cursor:pointer; color:var(--muted);
+    width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; transition:transform 0.15s ease;
+  }
+  .row-card.open .toggle{transform:rotate(180deg);}
+
+  .breakdown{
+    max-height:0; overflow:hidden;
+    transition:max-height 0.2s ease;
+    border-top:1px solid var(--line);
+  }
+  .row-card.open .breakdown{max-height:600px;}
+  .breakdown-inner{padding:4px 16px 14px;}
+  .breakdown table{width:100%; border-collapse:collapse; font-size:13px;}
+  .breakdown th{
+    text-align:left; font-weight:500; color:var(--muted);
+    font-size:11px; text-transform:uppercase; letter-spacing:0.04em;
+    padding:8px 6px 6px; border-bottom:1px solid var(--line);
+  }
+  .breakdown td{padding:7px 6px; border-bottom:1px solid var(--paper-dim);}
+  .breakdown tr:last-child td{border-bottom:none;}
+  .breakdown td.pts{font-family:'Oswald',sans-serif; font-weight:600; color:var(--blue); text-align:right;}
+  .breakdown td.empty-week{color:var(--muted); font-style:italic;}
+
+  /* ---------- Accordion (scoring rules) ---------- */
+  .accordion{
+    margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden;
+  }
+  .accordion-head{
+    width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+    font-family:'Oswald',sans-serif; font-weight:500; font-size:13.5px;
+    letter-spacing:0.03em; text-transform:uppercase; color:var(--ink);
+  }
+  .accordion-head svg{width:14px; height:14px; color:var(--muted); transition:transform 0.15s ease;}
+  .accordion.open .accordion-head svg{transform:rotate(180deg);}
+  .accordion-body{max-height:0; overflow:hidden; transition:max-height 0.2s ease;}
+  .accordion.open .accordion-body{max-height:400px;}
+  .accordion-body-inner{padding:0 16px 16px; font-size:13.5px; line-height:1.6; color:#4a423b;}
+  .accordion-body-inner ul{margin:8px 0; padding-left:18px;}
+  .accordion-body-inner li{margin-bottom:5px;}
+
+  footer{text-align:center; padding:22px 20px 40px; color:var(--muted); font-size:12px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+
+  @media (max-width:480px){
+    .athlete-name{font-size:14px;}
+    .row-main{padding:11px 12px; gap:10px;}
+    .rank-badge{width:32px; height:32px; min-width:32px; font-size:13px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Acadia Axewomen Basketball</p>
+    <h1 class="display">Off-Season Challenge</h1>
+    <p class="hero-sub">Weekly leaderboard — synced live from the team tracking sheet</p>
+    <div class="stat-strip">
+      <div class="stat-chip"><b class="display" id="stat-athletes">—</b><span>athletes</span></div>
+      <div class="stat-chip"><b class="display" id="stat-weeks">—</b><span>weeks recorded</span></div>
+      <div class="stat-chip"><b class="display" id="stat-max">—</b><span>pts available / week</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="sync-row">
+  <div id="sync-status" class="loading"><span class="dot"></span>Loading…</div>
+  <button class="refresh" id="refresh-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+    Refresh
+  </button>
+</div>
+
+<main>
+  <div id="board-state">Loading leaderboard…</div>
+  <div id="leaderboard"></div>
+
+  <div class="accordion" id="rules-accordion">
+    <button class="accordion-head" id="rules-toggle" aria-expanded="false">
+      How scoring works
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="accordion-body">
+      <div class="accordion-body-inner">
+        <ul>
+          <li>Each week's challenge is scored separately. Athletes are ranked on that week's result, faster-or-longer depending on the challenge.</li>
+          <li>With 19 athletes on the roster, 1st place earns <b>19 points</b>, 2nd earns 18, and so on down to <b>1 point</b> for last.</li>
+          <li>If you skip a week, you simply earn 0 for that week — it doesn't shrink the points available to everyone else.</li>
+          <li>Tied results earn the same points; the next distinct result picks up after the tie (e.g. two people tied for 1st both get 19, next gets 17).</li>
+          <li>Total score is the sum of points earned across every week so far.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Data pulled directly from the team's Google Sheet</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ====================== CONFIG ======================
+  // To point this at a different sheet, change SHEET_ID / SHEET_TAB.
+  const SHEET_ID = "1BKMCG7aJdem0ytBqF0ajDYX2p5hqX5GlfUgTpflMsvo";
+  const SHEET_TAB = "Weekly Challenges";
+  const REFRESH_MS = 5 * 60 * 1000; // auto-refresh every 5 minutes
+
+  // Known challenge weeks. Edit / extend this as new weeks get added —
+  // "type" is "time" (mm:ss, accepts colon or decimal-shorthand like 14.30)
+  // or "number" (plain reps/distance). "direction" is "higher" or "lower".
+  const WEEK_CONFIG = {
+    1: { label: "Heel Elevated Wall Sit ISO", type: "time",   direction: "higher" },
+    2: { label: "Fastest 1KM Run",            type: "time",   direction: "lower"  },
+    3: { label: "Dead Hang",                  type: "time",   direction: "higher" },
+    4: { label: "15 Minute Distance",         type: "number", direction: "higher" },
+    5: { label: "Hollow Hold",                type: "time",   direction: "higher" },
+    6: { label: "Fastest 3KM Run",            type: "time",   direction: "lower"  },
+    7: { label: "30s Tuck Jumps",             type: "number", direction: "higher" },
+  };
+  // Any week beyond what's listed above defaults to this until you add a config for it:
+  const DEFAULT_WEEK_CONFIG = { type: "number", direction: "higher" };
+
+  // Snapshot of the sheet, used only if the live fetch is blocked (e.g. some
+  // embedded previews don't allow outside network calls). A real deploy
+  // (Netlify, published link, etc.) will always try the live sheet first.
+  const FALLBACK_CSV =
+`Name
+Name,Wk 1 (Heel Elevated Wall Sit ISO),Wk 2 (Fastest 1KM RUN),Wk 3 (Dead hang),Wk 4 (15 Minute distance),Wk 5 (Hollow Hold (for time),Wk 6 (Fastest 3KM RUN),Wk 7 (30s Tuck Jumps),Wk 8,Wk 9,Wk 10,Wk 11,Wk 12,Wk 13,Wk 14,Wk 15,Wk 16,Wk 17
+Ethan Rendell-Watson ,03:30:00,04:18,01:45,3.42,01:13,12:55
+Ella Hoyt,08:07:00,04:06,01:12,3.32,01:26,14.3
+Hayley Coopman,05:02:00,04:05,01:03,3.31,02:02
+Emily Nunes-Sabean,02:30,04:15,01:05,3.1,01:05,14.17,49
+Eva O'Brien,02:45:00,04:09,01:15,3.06,01:45,,50
+Maria Davignon,04:25,03:44,01:01,3.04,01:32,14.29
+Amy Hagman,02:15:00,04:20,01:17,3.03,01:47,14:54
+Isobel MacDonald,03:10,04:21,01:02,3.02,01:18,14:57,51
+Jewel Woolfitt,02:40,04:13,01:40,3.01,02:00,,50
+Taya Dixon,03:02:00,04:09,01:15,2.93,01:45,,52
+Rachel Veale,02:10:00,04:21,01:13,2.93,02:10
+Sophie Fowler,02:45,04:36,01:11,2.84,00:53,,48
+Kylie Newman,,,01:08,2.82,01:16,14.44,51
+Bianca Minelli,02:45:00,03:57,01:30,2.7,01:30,14.26,45
+Athiei Achiek,02:15:00,04:35,01:03,,01:14,17.47
+Madina Cisse,02:20:00,04:10,,2.7,01:28
+Sam Meban,02:20:00,03:40,01:08,3.2,01:20,13:44
+GOLDEN BOY,02:24:00,04:29,02:00,,02:46
+CJ Bennett`;
+
+  // ====================== PARSING HELPERS ======================
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ",") { row.push(field); field = ""; }
+        else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (c === "\r") { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function parseTime(raw) {
+    if (raw == null) return null;
+    const s = String(raw).trim();
+    if (s === "") return null;
+    if (s.includes(":")) {
+      const parts = s.split(":").map(p => parseInt(p, 10));
+      if (parts.some(isNaN)) return null;
+      // Sheets sometimes renders "3:30" as "03:30:00" (duration format artifact) —
+      // treat any 3-segment value as M:S, dropping the trailing seconds segment.
+      if (parts.length === 3) return parts[0] * 60 + parts[1];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return null;
+    }
+    if (s.includes(".")) {
+      // Shorthand like "14.3" or "14.47" meaning 14 min, 30 (or 47) sec
+      const [m, secRaw] = s.split(".");
+      const minutes = parseInt(m, 10);
+      const sec = (secRaw + "0").slice(0, 2);
+      const seconds = parseInt(sec, 10);
+      if (isNaN(minutes) || isNaN(seconds)) return null;
+      return minutes * 60 + seconds;
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+
+  function parseNumber(raw) {
+    if (raw == null) return null;
+    const s = String(raw).trim();
+    if (s === "") return null;
+    const n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+
+  function fmtTime(totalSeconds) {
+    const m = Math.floor(totalSeconds / 60);
+    const s = Math.round(totalSeconds % 60);
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  // ====================== CORE LOGIC ======================
+  function findHeaderRow(rows) {
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (r[0] && r[0].trim().toLowerCase() === "name" && r.length > 1 && r.slice(1).some(c => c && c.trim() !== "")) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function buildWeekColumns(headerRow) {
+    const cols = [];
+    for (let c = 1; c < headerRow.length; c++) {
+      const cell = (headerRow[c] || "").trim();
+      const m = cell.match(/Wk\s*(\d+)/i);
+      if (!m) continue;
+      const idx = parseInt(m[1], 10);
+      const known = WEEK_CONFIG[idx];
+      const parenMatch = cell.match(/\(([^)]+)\)/);
+      cols.push({
+        col: c,
+        week: idx,
+        label: known ? known.label : (parenMatch ? parenMatch[1] : ("Week " + idx)),
+        type: known ? known.type : DEFAULT_WEEK_CONFIG.type,
+        direction: known ? known.direction : DEFAULT_WEEK_CONFIG.direction,
+      });
+    }
+    return cols.sort((a, b) => a.week - b.week);
+  }
+
+  function rankWeek(entries, direction, totalAthletes) {
+    const sorted = entries.slice().sort((a, b) => direction === "higher" ? b.value - a.value : a.value - b.value);
+    const results = [];
+    let i = 0;
+    while (i < sorted.length) {
+      let j = i;
+      while (j + 1 < sorted.length && sorted[j + 1].value === sorted[i].value) j++;
+      const rank = i + 1;
+      const points = Math.max(totalAthletes - rank + 1, 1);
+      for (let k = i; k <= j; k++) {
+        results.push({ name: sorted[k].name, value: sorted[k].value, rank, points });
+      }
+      i = j + 1;
+    }
+    return results;
+  }
+
+  function computeLeaderboard(rows) {
+    const headerIdx = findHeaderRow(rows);
+    if (headerIdx === -1) throw new Error("Couldn't find the header row (looking for a 'Name' column).");
+    const headerRow = rows[headerIdx];
+    const weekCols = buildWeekColumns(headerRow);
+
+    const athletes = [];
+    for (let r = headerIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row[0] || row[0].trim() === "") continue;
+      athletes.push({ name: row[0].trim(), row });
+    }
+
+    const totalAthletes = athletes.length;
+    const totals = {};
+    const breakdown = {}; // name -> [{week, label, raw, points, type}]
+    athletes.forEach(a => { totals[a.name] = 0; breakdown[a.name] = []; });
+
+    const weeksRecorded = [];
+
+    weekCols.forEach(cfg => {
+      const parser = cfg.type === "time" ? parseTime : parseNumber;
+      const entries = athletes
+        .map(a => ({ name: a.name, raw: (a.row[cfg.col] || "").trim(), value: parser(a.row[cfg.col]) }))
+        .filter(e => e.value !== null);
+
+      if (entries.length === 0) return; // nothing recorded for this week yet
+      weeksRecorded.push(cfg.week);
+
+      const ranked = rankWeek(entries, cfg.direction, totalAthletes);
+      const rankByName = {};
+      ranked.forEach(r => { rankByName[r.name] = r; });
+
+      athletes.forEach(a => {
+        const r = rankByName[a.name];
+        if (r) {
+          totals[a.name] += r.points;
+          breakdown[a.name].push({
+            week: cfg.week, label: cfg.label, type: cfg.type,
+            raw: r.value, points: r.points, rank: r.rank
+          });
+        } else {
+          breakdown[a.name].push({ week: cfg.week, label: cfg.label, noEntry: true });
+        }
+      });
+    });
+
+    const leaderboard = athletes
+      .map(a => ({ name: a.name, total: totals[a.name], breakdown: breakdown[a.name] }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+
+    return { leaderboard, totalAthletes, weeksRecorded: weeksRecorded.length };
+  }
+
+  // ====================== RENDERING ======================
+  const boardState = document.getElementById("board-state");
+  const boardEl = document.getElementById("leaderboard");
+  const syncStatus = document.getElementById("sync-status");
+  const refreshBtn = document.getElementById("refresh-btn");
+
+  function setSyncStatus(state, msg) {
+    syncStatus.className = state;
+    syncStatus.innerHTML = '<span class="dot"></span>' + msg;
+  }
+
+  function render(data) {
+    const { leaderboard, totalAthletes, weeksRecorded } = data;
+    document.getElementById("stat-athletes").textContent = totalAthletes;
+    document.getElementById("stat-weeks").textContent = weeksRecorded;
+    document.getElementById("stat-max").textContent = totalAthletes;
+
+    if (leaderboard.length === 0) {
+      boardState.style.display = "block";
+      boardState.textContent = "No athletes found in the sheet yet.";
+      boardEl.innerHTML = "";
+      return;
+    }
+    boardState.style.display = "none";
+
+    const maxTotal = Math.max(...leaderboard.map(a => a.total), 1);
+
+    boardEl.innerHTML = leaderboard.map((a, i) => {
+      const rank = i + 1;
+      const pct = a.total > 0 ? Math.max((a.total / maxTotal) * 100, 3) : 0;
+      const rankClass = rank <= 3 ? " rank-" + rank : "";
+      const rowsHtml = a.breakdown.map(b => {
+        if (b.noEntry) {
+          return '<tr><td>Wk ' + b.week + ' — ' + escapeHtml(b.label) + '</td><td class="empty-week" colspan="2">No entry</td></tr>';
+        }
+        const display = b.type === "time" ? fmtTime(b.raw) : b.raw;
+        return '<tr><td>Wk ' + b.week + ' — ' + escapeHtml(b.label) + '</td><td>' + display + ' <span style="color:var(--muted)">(#' + b.rank + ')</span></td><td class="pts">' + b.points + '</td></tr>';
+      }).join("");
+
+      return (
+        '<div class="row-card' + rankClass + '" data-idx="' + i + '">' +
+          '<div class="row-main">' +
+            '<div class="rank-badge display">' + rank + '</div>' +
+            '<div class="row-body">' +
+              '<div class="row-top">' +
+                '<div class="athlete-name">' + escapeHtml(a.name) + '</div>' +
+                '<div class="points-val">' + a.total + '<span>pts</span></div>' +
+              '</div>' +
+              '<div class="lane"><div class="lane-fill" style="width:' + pct + '%"></div></div>' +
+            '</div>' +
+            '<button class="toggle" type="button" aria-label="Show weekly breakdown">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="breakdown"><div class="breakdown-inner"><table><thead><tr><th>Challenge</th><th>Result</th><th style="text-align:right">Points</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>' +
+        '</div>'
+      );
+    }).join("");
+
+    boardEl.querySelectorAll(".row-main").forEach(el => {
+      el.addEventListener("click", () => {
+        el.closest(".row-card").classList.toggle("open");
+      });
+    });
+  }
+
+  // ====================== FETCH ======================
+  function csvUrl() {
+    return "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(SHEET_TAB) + "&_ts=" + Date.now();
+  }
+
+  async function load(isManual) {
+    setSyncStatus("loading", "Syncing…");
+    if (isManual) refreshBtn.classList.add("spinning");
+    try {
+      const res = await fetch(csvUrl(), { cache: "no-store" });
+      if (!res.ok) throw new Error("Sheet returned status " + res.status);
+      const text = await res.text();
+      const rows = parseCSV(text);
+      const data = computeLeaderboard(rows);
+      render(data);
+      const now = new Date();
+      setSyncStatus("", "Synced " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    } catch (err) {
+      console.error(err);
+      try {
+        const rows = parseCSV(FALLBACK_CSV);
+        const data = computeLeaderboard(rows);
+        render(data);
+        setSyncStatus("error", "Showing saved data — live sync unavailable here");
+      } catch (fallbackErr) {
+        setSyncStatus("error", "Sync failed");
+        boardState.style.display = "block";
+        boardState.className = "err";
+        boardState.innerHTML = "Couldn't load the leaderboard right now (" + escapeHtml(err.message) +
+          "). <a href='https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/edit' target='_blank' rel='noopener'>Open the sheet directly</a> or try refreshing.";
+      }
+    } finally {
+      if (isManual) refreshBtn.classList.remove("spinning");
+    }
+  }
+
+  refreshBtn.addEventListener("click", () => load(true));
+
+  document.getElementById("rules-toggle").addEventListener("click", () => {
+    const acc = document.getElementById("rules-accordion");
+    const willOpen = !acc.classList.contains("open");
+    acc.classList.toggle("open");
+    document.getElementById("rules-toggle").setAttribute("aria-expanded", willOpen);
+  });
+
+  load(false);
+  setInterval(() => load(false), REFRESH_MS);
+})();
+</script>
+
+</body>
+</html>
